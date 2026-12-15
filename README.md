@@ -2,7 +2,7 @@
 
 AAA Cañete - Fortaleza
 
-Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. Reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol, Cañón y Río Seco–Caballero. Cada escenario conserva su periodo de retorno y los datos del estudio correspondiente.
+Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. Reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol, Cañón, Río Seco–Caballero y Viscas. Cada escenario conserva su periodo de retorno y los datos del estudio correspondiente.
 
 ## Funciones
 
@@ -21,6 +21,8 @@ La resolución y el sistema de coordenadas originales se guardan en los metadato
 La imagen satelital procede de Esri World Imagery y conserva su atribución. Las bibliotecas se incluyen en `vendor/` con sus versiones y licencias. La visualización por tiempos permanece en pausa.
 
 Río Seco–Caballero usa el plan `TR100_RS` (`MODELO_RIO_SECO.p02`), Cv 35 %, entrada líquida cada 15 minutos y resultados de entrada con sólidos y salida cada minuto. La cartografía oficial de la R.D. 0387-2025-ANA-AAA.CF aporta dos linderos y 95 hitos (47 derechos y 48 izquierdos). La R.D. 0595-2025 precisa el Visto de aquella resolución. Las cinco subcuencas proceden de `Cuenca_Rio_Seco.shp`: se seleccionaron los polígonos con `Descriptio` informado y se conservaron esos nombres para los rótulos. La autointersección de Pampay se reparó en la copia de visualización sin modificar el SHP ni su área. El contorno exterior reúne las cinco subcuencas y el hidrograma sigue correspondiendo al modelo hidráulico del tramo.
+
+Viscas usa `Modelo_viscas.p01`, plan `Plan1`, flujo `TR100` y Cv 35 %. El hidrograma reúne las entradas `Entrada1` y `entrada2`, cuya suma se identifica en las etiquetas; la entrada líquida conserva intervalos de cinco minutos y los caudales calculados, de un minuto. Las cinco subunidades SU1–SU5 y su contorno proceden de `Cuenca_viscas.sqlite/subbasin2d` (19,8982 km²). Los GeoTIFF máximos conservan la celda original de 0,10 m. Se publican los 116 hitos disponibles de la R.D. 0832-2025-ANA-AAA.CF; el SHP consultado omite HI-22 a HI-26 y no contiene líneas de lindero para esta resolución. Esa limitación se indica en la ficha y no se generan linderos a partir de la inundación ni de puntos incompletos.
 
 ## Publicación
 

@@ -802,6 +802,8 @@ function loadStudy(id, recenter = true, preservePoint = false) {
     link.rel = 'noopener';
     return link;
   }));
+  $('cartography-note').hidden = !study?.nota_cartografia;
+  $('cartography-note').textContent = study?.nota_cartografia || '';
   showScenarioDetails();
   if (!preservePoint && focus !== oldFocus && (scenarioFor(oldFocus)?.tiempos || scenarioFor(focus)?.tiempos)) {
     resetDisplayMode();
