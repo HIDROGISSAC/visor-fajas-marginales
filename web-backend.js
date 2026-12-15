@@ -29,7 +29,7 @@ function memo(map, key, task, max) {
 }
 
 async function response(path) {
-  const result = await limited(() => fetch(new URL(path,base), {signal: AbortSignal.timeout(30000)}));
+  const result = await limited(() => fetch(new URL(path,base), {cache:'no-cache',signal: AbortSignal.timeout(30000)}));
   if (!result.ok) throw new Error(`No se pudo cargar ${path} (${result.status}).`);
   return result;
 }

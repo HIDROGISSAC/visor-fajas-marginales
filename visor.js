@@ -1,4 +1,4 @@
-import * as web from './web-backend.js';
+import * as web from './web-backend.js?v=82826193b313';
 import {hydrographContent} from './hidrograma.js?v=4';
 
 const $ = (id) => document.getElementById(id);
@@ -794,6 +794,14 @@ function loadStudy(id, recenter = true, preservePoint = false) {
   report.hidden = !study?.informe;
   if (study?.informe) report.href = study.informe;
   else report.removeAttribute('href');
+  const documents = $('additional-documents');
+  documents.replaceChildren(...(study?.documentos || []).map(document => {
+    const link = field('a', document.nombre);
+    link.href = document.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    return link;
+  }));
   showScenarioDetails();
   if (!preservePoint && focus !== oldFocus && (scenarioFor(oldFocus)?.tiempos || scenarioFor(focus)?.tiempos)) {
     resetDisplayMode();

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cuencas, delimitaciones y resultados hidráulicos de fajas marginales. AAA Cañete - Fortaleza.">
   <title>Visor de Delimitación de Fajas Marginales</title>
-  <link rel="stylesheet" href="visor.css?v=web-1">
+  <link rel="stylesheet" href="visor.css?v=b2d6b535d5ed">
   <script src="vendor/proj4.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/shp.js"></script>
   <script src="vendor/togeojson.js"></script>
   <script type="module">
-    import('./visor.js?v=web-1').catch(error => {
+    import('./visor.js?v=b2d6b535d5ed').catch(error => {
       console.error(error);
       document.getElementById('raster-status').textContent = 'El visor no pudo iniciar. Pulsa Actualizar capas para reintentar.';
       document.getElementById('reload').onclick = () => location.reload();
@@ -85,6 +85,7 @@
         <p id="summary"></p>
         <a id="resolution" target="_blank" rel="noopener"></a>
         <a id="report" target="_blank" rel="noopener">Informe técnico ANA ↗</a>
+        <div id="additional-documents"></div>
       </section>
     </div>
   </aside>

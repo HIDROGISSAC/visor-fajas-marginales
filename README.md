@@ -2,7 +2,7 @@
 
 AAA Cañete - Fortaleza
 
-Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. La versión inicial reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol y Cañón. Cada escenario conserva su periodo de retorno y los datos del estudio correspondiente.
+Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. Reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol, Cañón y Río Seco–Caballero. Cada escenario conserva su periodo de retorno y los datos del estudio correspondiente.
 
 ## Funciones
 
@@ -19,6 +19,8 @@ Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. L
 La resolución y el sistema de coordenadas originales se guardan en los metadatos de cada capa. Las coordenadas del clic se transforman con Proj4 y se consulta la celda mediante el mismo criterio que el visor local. Se conservan ceros válidos y se diferencian de las celdas sin dato. Los TIFF, VRT, HDF y DSS de origen se mantienen en el proyecto de preparación y no son necesarios para ejecutar esta web.
 
 La imagen satelital procede de Esri World Imagery y conserva su atribución. Las bibliotecas se incluyen en `vendor/` con sus versiones y licencias. La visualización por tiempos permanece en pausa.
+
+Río Seco–Caballero usa el plan `TR100_RS` (`MODELO_RIO_SECO.p02`), Cv 35 %, entrada líquida cada 15 minutos y resultados de entrada con sólidos y salida cada minuto. La cartografía oficial de la R.D. 0387-2025-ANA-AAA.CF aporta dos linderos y 95 hitos (47 derechos y 48 izquierdos). La R.D. 0595-2025 precisa el Visto de aquella resolución. El ZIP hidráulico no contiene el límite hidrológico de la cuenca; el perímetro computacional no se presenta como una cuenca.
 
 ## Publicación
 
