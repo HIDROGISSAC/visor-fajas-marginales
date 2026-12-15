@@ -1,5 +1,5 @@
 import * as web from './web-backend.js?v=82826193b313';
-import {hydrographContent} from './hidrograma.js?v=4';
+import {hydrographContent} from './hidrograma.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const map = $('map');

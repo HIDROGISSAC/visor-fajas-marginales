@@ -25,7 +25,7 @@ function elapsed(minute) {
 export function hydrographContent(data) {
   const block = element('div', '', 'hydrograph');
   const metrics = element('dl', '', 'hydro-metrics');
-  const values = data.cv == null ? [['Cv', 'No aplicado']] : [
+  const values = data.cv == null ? [] : [
     ['Cv constante', percentFormat.format(data.cv)],
     ['Factor de bulking', factorFormat.format(data.bulking)],
     ['Cv máximo configurado', percentFormat.format(data.max_cv)],
@@ -35,7 +35,7 @@ export function hydrographContent(data) {
     metric.append(element('dt', label), element('dd', value));
     metrics.append(metric);
   }
-  const method = element('p', data.method ? `Método no newtoniano · ${data.method}` : 'El modelo no aplica concentración de sólidos.', 'note');
+  const method = element('p', data.description || (data.method ? `Método no newtoniano · ${data.method}` : 'El modelo no aplica concentración de sólidos.'), 'note');
 
   const width = 310, height = 160, left = 29, right = 299, top = 20, bottom = 133;
   const series = data.series.map(item => {
@@ -127,6 +127,8 @@ export function hydrographContent(data) {
   });
   chart.addEventListener('click', pickTime);
   sample(series.find(item => item.id === 'total')?.peakMinute ?? series[0].peakMinute);
-  block.append(chart, timeLabel, legend, metrics, method, element('p', `Fuente · ${data.source}`, 'note'));
+  block.append(chart, timeLabel, legend);
+  if (values.length) block.append(metrics);
+  block.append(method, element('p', `Fuente · ${data.source}`, 'note'));
   return block;
 }

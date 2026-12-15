@@ -2,7 +2,7 @@
 
 AAA Cañete - Fortaleza
 
-Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. Reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol, Cañón, Río Seco–Caballero y Viscas. Cada escenario conserva su periodo de retorno y los datos del estudio correspondiente.
+Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. Reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol, Cañón, Río Seco–Caballero, Viscas y el río Chillón – Tramo III (Huaros). Cada escenario conserva su periodo de retorno y los datos del estudio correspondiente.
 
 ## Funciones
 
@@ -23,6 +23,8 @@ La imagen satelital procede de Esri World Imagery y conserva su atribución. Las
 Río Seco–Caballero usa el plan `TR100_RS` (`MODELO_RIO_SECO.p02`), Cv 35 %, entrada líquida cada 15 minutos y resultados de entrada con sólidos y salida cada minuto. La cartografía oficial de la R.D. 0387-2025-ANA-AAA.CF aporta dos linderos y 95 hitos (47 derechos y 48 izquierdos). La R.D. 0595-2025 precisa el Visto de aquella resolución. Las cinco subcuencas proceden de `Cuenca_Rio_Seco.shp`: se seleccionaron los polígonos con `Descriptio` informado y se conservaron esos nombres para los rótulos. La autointersección de Pampay se reparó en la copia de visualización sin modificar el SHP ni su área. El contorno exterior reúne las cinco subcuencas y el hidrograma sigue correspondiendo al modelo hidráulico del tramo.
 
 Viscas usa `Modelo_viscas.p01`, plan `Plan1`, flujo `TR100` y Cv 35 %. El hidrograma reúne las entradas `Entrada1` y `entrada2`, cuya suma se identifica en las etiquetas; la entrada líquida conserva intervalos de cinco minutos y los caudales calculados, de un minuto. Las cinco subunidades SU1–SU5 y su contorno proceden de `Cuenca_viscas.sqlite/subbasin2d` (19,8982 km²). Los GeoTIFF máximos conservan la celda original de 0,10 m. Las 116 coordenadas de los hitos coinciden con los cuadros de la R.D. 0832-2025-ANA-AAA.CF: 51 derechos y 42 izquierdos del cauce principal, y 8 derechos y 15 izquierdos del aportante. Los cuatro linderos se trazaron por esos puntos, ordenados dentro de cada margen y cauce. Se conserva la numeración publicada, incluido el salto de HI-21 a HI-27, sin agregar hitos. La ficha indica que las líneas proceden de los cuadros de coordenadas de la RD.
+
+El río Chillón – Tramo III (Huaros) usa los máximos de `PTr50.zip`, con píxeles de 0,10 m en UTM WGS 84 18S. La R.D. 0689-2025-ANA-AAA.CF corresponde al tramo 109+000–112+900 (3,90 km); se incorporaron sus dos linderos y 54 hitos, cuyos vértices coinciden. Por indicación del usuario se utiliza la hoja `corregido` de `Hietograma_T03.xlsx`: 424 caudales cada tres minutos, pico de 117,56 m³/s. Entrada y salida comparten esa serie proporcionada; no se interpreta la salida como una extracción independiente del HDF. El modelo de río no incorpora Cv, factor de bulking ni Cv máximo; sus tarjetas no se muestran. El paquete suministrado no contiene una delimitación hidrológica de cuenca.
 
 ## Publicación
 
