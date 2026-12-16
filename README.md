@@ -14,10 +14,15 @@ Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. R
 - Consulta de tirante y velocidad máximos en la celda original; las unidades son m y m/s. Las celdas sin dato se identifican expresamente.
 - Hidrogramas de entrada/salida, Cv y factor de bulking cuando están disponibles en el estudio.
 - Linderos amarillos, hitos triangulares verdes y etiquetas; contornos y subunidades de cuenca.
+- Resoluciones principales y relacionadas disponibles desde la barra y desde cada hito, con apertura en otra pestaña. Las referencias de cada punto proceden de los campos NRO_RESOL y NRO_RESOL1–3; no se atribuyen a todos los hitos las complementarias que solo afectan a una parte de la delimitación.
 - Importación temporal de SHP en ZIP, KML y KMZ dentro del navegador. El ZIP requiere .shp, .shx, .dbf y .prj. Las capas importadas se pierden al recargar.
 - Imágenes multitemporales de Esri Wayback: selección por publicación y línea de tiempo, filtro de cambios en la tesela del centro a la escala visible, fecha de captura y proveedor cuando están informados, y comparación con la imagen actual mediante una división vertical. Los hitos, linderos y resultados hidráulicos conservan su posición durante la comparación.
 
 ## Datos y consulta
+
+`resoluciones.json` reúne 243 referencias documentales distintas. Se verificaron enlaces oficiales de ANA o SIGRID para 239, incluidas las 221 resoluciones que figuran como principales. Los PDF escaneados con numeración ilegible para el OCR se cotejaron visualmente. Cuatro antecedentes —R.A. 0167-1997, 0227-1997, 0154-1998 y 0019-1999, de la ATDR Chillón-Rímac-Lurín— conservan la indicación de original no localizado y un enlace, expresamente rotulado como cita, al acto oficial que los menciona. No se presenta ese acto posterior como el PDF original. Los enlaces documentales no reemplazan el estado de vigencia del inventario ni constituyen una revisión jurídica individual.
+
+Las fichas y los GeoJSON derivados guardan identificadores de documento; `documentos.js` resuelve sus enlaces y notas. El preparador conserva esta asociación para las siguientes publicaciones, sin modificar los SHP originales. Se mantienen las coordenadas, geometrías, numeración de hitos y capas hidráulicas anteriores.
 
 `catalogo.json` reúne los estudios y sus documentos de respaldo. `capas.json` identifica las capas disponibles. `mapas/` contiene imágenes de visualización; `datos/` conserva los valores Float32 originales en bloques comprimidos sin pérdida. La consulta no estima valores a partir del color ni utiliza los mapas reducidos.
 

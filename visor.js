@@ -2,6 +2,7 @@ import * as web from './web-backend.js?v=1447cbbcab8c';
 import {hydrographContent} from './hidrograma.js?v=7';
 import {hasHydraulics, filterCatalog, indexFeatures, clusterMarkers} from './catalogo.js?v=1';
 import {createImageryControls} from './imagenes.js?v=1b5622d9b00d';
+import {resolutionEntries, renderResolutionLinks} from './documentos.js?v=7668a53a7515';
 
 const $ = (id) => document.getElementById(id);
 const map = $('map');
@@ -31,6 +32,7 @@ const tileCache = new Map();
 const studyScenarios = new Map();
 const vectorFiles = new Map();
 const importedLayers = [];
+let resolutionRegistry = {};
 const importColors = ['#ff91e8', '#ffad67', '#c5abff', '#a5edff'];
 let nextImportColor = 0;
 const imagery = createImageryControls({getView: () => {
@@ -682,6 +684,19 @@ async function showSidebarHydrograph() {
   }
 }
 
+function showDocuments(study, properties) {
+  const entries = study ? resolutionEntries(study, properties, resolutionRegistry) : [];
+  $('resolution-links').replaceChildren(renderResolutionLinks(entries, properties ? `Documentos del hito ${properties.COD_HITO}` : ''));
+  $('resolution').hidden = true;
+  $('additional-documents').replaceChildren();
+}
+
+async function loadDocuments() {
+  const response = await fetch('resoluciones.json', {cache: 'no-cache', signal: AbortSignal.timeout(8000)});
+  if (!response.ok) throw new Error('No se pudieron cargar los enlaces de las resoluciones.');
+  resolutionRegistry = (await response.json()).documentos || {};
+}
+
 function showHito(hito, study) {
   if (focus?.study.id !== study.id) loadStudy(study.id, false);
   closePopup();
@@ -689,12 +704,13 @@ function showHito(hito, study) {
   const location = Number.isFinite(X_WGS84) && Number.isFinite(Y_WGS84)
     ? `UTM 18S · E ${number.format(X_WGS84)} m · N ${number.format(Y_WGS84)} m`
     : `Longitud ${coordinates.format(hito.geometry.coordinates[0])}° · Latitud ${coordinates.format(hito.geometry.coordinates[1])}°`;
+  showDocuments(study, hito.properties);
   popup(field('strong', `Hito ${COD_HITO} · ${study.nombre}`), field('p', `Margen ${String(MARGEN || 'No registrada').toLowerCase()}`),
-    field('p', location), field('p', NRO_RESOL || study.resolucion, 'note'));
+    field('p', location), renderResolutionLinks(resolutionEntries(study, hito.properties, resolutionRegistry)));
 }
 
 function showFaja(study) {
-  popup(field('strong', study.nombre), field('p', study.resolucion || '', 'note'),
+  popup(field('strong', study.nombre), renderResolutionLinks(resolutionEntries(study, null, resolutionRegistry)),
     field('p', hasHydraulics(study) ? 'Selecciona una zona del ráster para consultar sus valores.' : 'Delimitación del inventario. Resultados hidráulicos pendientes de incorporación.'),
     field('p', study.nota_cartografia || '', 'note'));
 }
@@ -908,23 +924,11 @@ function loadStudy(id, recenter = true, preservePoint = false) {
   else if ([...availability.values()].some(layers => Object.values(layers).some(raster => raster.ready))) $('raster-status').textContent = 'Haz clic sobre el ráster para consultar tirante y velocidad.';
   $('source').hidden = !study;
   $('summary').textContent = study ? `${study.longitud ? study.longitud + ' de tramo · ' : focus.lines.length + ' linderos · '}${focus.hits.length} hitos` : '';
-  const resolution = $('resolution');
-  resolution.hidden = !study?.resolucion;
-  resolution.textContent = study?.resolucion ? `${study.tipo_resolucion || 'R.D.'} ${study.resolucion}${study.enlace ? ' ↗' : ''}` : '';
-  if (study?.enlace) resolution.href = study.enlace;
-  else resolution.removeAttribute('href');
+  showDocuments(study);
   const report = $('report');
   report.hidden = !study?.informe;
   if (study?.informe) report.href = study.informe;
   else report.removeAttribute('href');
-  const documents = $('additional-documents');
-  documents.replaceChildren(...(study?.documentos || []).map(document => {
-    const link = field('a', document.nombre);
-    link.href = document.url;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    return link;
-  }));
   $('cartography-note').hidden = !study?.nota_cartografia;
   $('cartography-note').textContent = study?.nota_cartografia || '';
   showScenarioDetails();
@@ -1017,6 +1021,7 @@ if (displayMode) {
 }
 $('reload').onclick = () => {
   if (studies.length && $('catalog-status').hidden) {
+    loadDocuments().then(() => showDocuments(focus?.study)).catch(console.warn);
     showSidebarHydrograph();
     refresh();
   } else loadCatalog().catch(failure);
@@ -1103,7 +1108,8 @@ new ResizeObserver(() => draw()).observe(map);
 async function loadCatalog() {
   $('raster-status').textContent = 'Cargando estudios…';
   vectorFiles.clear();
-  const catalog = (await json('/api/catalogo')).filter(entry => entry.linderos || entry.hitos || entry.subcuencas || entry.limite_cuenca);
+  const [catalogData] = await Promise.all([json('/api/catalogo'), loadDocuments().catch(console.warn)]);
+  const catalog = catalogData.filter(entry => entry.linderos || entry.hitos || entry.subcuencas || entry.limite_cuenca);
   const results = await Promise.allSettled(catalog.map(loadVectors));
   studies = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
   for (const result of results) if (result.status === 'rejected') console.error(result.reason);

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cuencas, delimitaciones y resultados hidráulicos de fajas marginales. AAA Cañete - Fortaleza.">
   <title>Visor de Delimitación de Fajas Marginales</title>
-  <link rel="stylesheet" href="visor.css?v=0186df0d578a">
+  <link rel="stylesheet" href="visor.css?v=a9d4220e1edf">
   <script src="vendor/proj4.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/shp.js"></script>
   <script src="vendor/togeojson.js"></script>
   <script type="module">
-    import('./visor.js?v=0186df0d578a').catch(error => {
+    import('./visor.js?v=a9d4220e1edf').catch(error => {
       console.error(error);
       document.getElementById('raster-status').textContent = 'El visor no pudo iniciar. Pulsa Actualizar capas para reintentar.';
       document.getElementById('reload').onclick = () => location.reload();
@@ -129,6 +129,7 @@
       <section class="source" id="source" hidden>
         <h2>Delimitación aprobada</h2>
         <p id="summary"></p>
+        <div id="resolution-links"></div>
         <a id="resolution" target="_blank" rel="noopener"></a>
         <a id="report" target="_blank" rel="noopener">Informe técnico ANA ↗</a>
         <div id="additional-documents"></div>
