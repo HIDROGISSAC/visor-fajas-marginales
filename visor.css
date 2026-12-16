@@ -136,6 +136,8 @@ a{color:var(--ana-blue);text-underline-offset:3px}
 .hydro-liquid{--curve:#586779}
 .hydro-total{--curve:var(--ana-blue)}
 .hydro-outlet{--curve:#087a73}
+.hydro-potura{--curve:#a65a17}
+.hydro-chillon{--curve:#586779}
 .hydro-curve{fill:none;stroke:var(--curve);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hydro-curve.hydro-liquid{stroke-dasharray:4 4}
 .hydro-dot{fill:var(--curve);stroke:white;stroke-width:1}

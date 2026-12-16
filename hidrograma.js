@@ -19,7 +19,35 @@ function svgElement(parent, tag, attributes, text = '') {
 }
 
 function elapsed(minute) {
-  return `${Math.floor(minute / 60)} h ${String(minute % 60).padStart(2, '0')} min`;
+  const seconds = Math.round(minute * 60);
+  const remainder = seconds % 60;
+  return `${Math.floor(seconds / 3600)} h ${String(Math.floor(seconds / 60) % 60).padStart(2, '0')} min${remainder ? ` ${String(remainder).padStart(2, '0')} s` : ''}`;
+}
+
+// Iber reports actual output times, which need not be uniformly spaced.
+export function prepareHydroSeries(items) {
+  return items.map(item => {
+    const times = item.times_minutes || item.flows.map((_, i) => i * item.step_minutes);
+    if (!times.length || times.length !== item.flows.length || times[0] !== 0 ||
+        times.some((t, i) => !Number.isFinite(t) || (i > 0 && t <= times[i - 1])) ||
+        item.flows.some(q => !Number.isFinite(q))) throw new Error('Serie de caudal o tiempos inválida.');
+    const peak = Math.max(...item.flows);
+    return {...item, times, peak, endMinute: times.at(-1), peakMinute: times[item.flows.indexOf(peak)]};
+  });
+}
+
+export function hydroFlowAt(item, minute) {
+  if (minute < 0 || minute > item.endMinute) return null;
+  let lo = 0, hi = item.times.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (item.times[mid] <= minute) lo = mid;
+    else hi = mid - 1;
+  }
+  const end = Math.min(lo + 1, item.times.length - 1);
+  if (end === lo) return item.flows[lo];
+  const fraction = (minute - item.times[lo]) / (item.times[end] - item.times[lo]);
+  return item.flows[lo] + (item.flows[end] - item.flows[lo]) * fraction;
 }
 
 export function hydrographContent(data) {
@@ -38,11 +66,7 @@ export function hydrographContent(data) {
   const method = element('p', data.description || (data.method ? `Método no newtoniano · ${data.method}` : 'El modelo no aplica concentración de sólidos.'), 'note');
 
   const width = 310, height = 160, left = 29, right = 299, top = 20, bottom = 133;
-  const series = data.series.map(item => {
-    const peak = Math.max(...item.flows);
-    const endMinute = (item.flows.length - 1) * item.step_minutes;
-    return {...item, peak, endMinute, peakMinute: item.flows.indexOf(peak) * item.step_minutes};
-  });
+  const series = prepareHydroSeries(data.series);
   const duration = Math.max(...series.map(item => item.endMinute));
   const scaleStep = Math.max(1, Math.ceil(Math.max(...series.map(item => item.peak)) / 5));
   const x = minute => left + minute * (right - left) / duration;
@@ -57,12 +81,12 @@ export function hydrographContent(data) {
     svgElement(chart, 'line', {x1: left, y1: y(flow), x2: right, y2: y(flow), class: 'hydro-grid'});
     svgElement(chart, 'text', {x: left - 5, y: y(flow) + 3, 'text-anchor': 'end'}, String(flow));
   }
-  const tickMinutes = Math.max(1, Math.ceil(duration / 300)) * 60;
+  const tickMinutes = duration < 60 ? Math.max(1, Math.ceil(duration / 25)) * 5 : Math.max(1, Math.ceil(duration / 300)) * 60;
   for (let minute = 0; minute <= duration; minute += tickMinutes) {
-    svgElement(chart, 'text', {x: x(minute), y: bottom + 15, 'text-anchor': 'middle'}, `${minute / 60} h`);
+    svgElement(chart, 'text', {x: x(minute), y: bottom + 15, 'text-anchor': 'middle'}, duration < 60 ? `${minute} min` : `${minute / 60} h`);
   }
   for (const item of series) {
-    const points = item.flows.map((q, i) => `${x(i * item.step_minutes).toFixed(2)},${y(q).toFixed(2)}`).join(' ');
+    const points = item.flows.map((q, i) => `${x(item.times[i]).toFixed(2)},${y(q).toFixed(2)}`).join(' ');
     svgElement(chart, 'polyline', {points, class: `hydro-curve hydro-${item.id}`});
   }
   const cursor = svgElement(chart, 'line', {y1: top, y2: bottom, class: 'hydro-cursor'});
@@ -89,10 +113,12 @@ export function hydrographContent(data) {
   slider.type = 'range';
   slider.min = '0';
   slider.max = String(duration);
-  slider.step = '1';
+  slider.step = data.series.some(item => item.times_minutes) ? 'any' : '1';
   timeLabel.htmlFor = slider.id;
   timeLabel.append(clock, slider);
   function sample(minute) {
+    // Range inputs may round a decimal maximum a few ulps above the actual end.
+    minute = Math.max(0, Math.min(duration, minute));
     const label = elapsed(minute);
     slider.value = minute;
     slider.setAttribute('aria-valuetext', label);
@@ -106,10 +132,7 @@ export function hydrographContent(data) {
         continue;
       }
       dot.removeAttribute('visibility');
-      const index = minute / item.step_minutes;
-      const start = Math.floor(index);
-      const end = Math.ceil(index);
-      const flow = item.flows[start] + (item.flows[end] - item.flows[start]) * (index - start);
+      const flow = hydroFlowAt(item, minute);
       value.textContent = `${flowFormat.format(flow)} m³/s`;
       dot.setAttribute('cx', x(minute));
       dot.setAttribute('cy', y(flow));
