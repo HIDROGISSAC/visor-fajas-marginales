@@ -83,7 +83,13 @@ export async function json(path,params={}) {
   if (path === '/api/catalogo') return data('catalogo.json');
   if (path === '/api/tiempos') return {frames:[]};
   if (path === '/api/estado') return {aplicacion:'visor-fajas-marginales',edition:'static'};
-  const layers = await plan(params);
+  let layers;
+  if (!params.scenario) {
+    const catalog = await data('catalogo.json');
+    const study = catalog.find(entry => entry.id === params.study);
+    if (study && !study.escenarios.length) layers = {depth:{ready:false},velocity:{ready:false}};
+  }
+  layers ??= await plan(params);
   if (path === '/api/capas') return layers;
   if (path === '/api/punto') {
     const lon = Number(params.lon), lat = Number(params.lat);

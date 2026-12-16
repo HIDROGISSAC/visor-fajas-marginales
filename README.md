@@ -2,6 +2,10 @@
 
 AAA Cañete - Fortaleza
 
+El inventario reúne 299 fichas de delimitación, 20.150 hitos vigentes y 478 líneas de lindero. Catorce fichas incluyen resultados hidráulicos; las otras 285 conservan un identificador estable para añadir los modelos posteriormente. Se puede buscar por cuenca, nombre, resolución o distrito y distinguir las fichas con resultados de las que todavía no los tienen. Los hitos se agrupan al alejar el mapa; al acercarse se muestran los triángulos y etiquetas. La selección de una ficha conserva visibles las demás capas.
+
+La base procede de `Faja_Marginal.shp` y `Hitos_FM2019_V3.shp` facilitados por el usuario. Se incorporan los hitos con `ESTADO=VIGENTE` y resolución identificable. Las líneas se vinculan mediante su resolución y la coincidencia de vértices con hitos vigentes, o por vigencia expresamente consignada. Se excluyen registros no vigentes, observados o anulados. Se mantienen 88 líneas pendientes de vinculación, 12 no vigentes y tres sin geometría en el informe local `publicacion/qa/catalogo_aaa/lineas-por-revisar.csv`; no se presentan como delimitaciones vigentes confirmadas. La incorporación del inventario no equivale a una revisión jurídica individual de todas las resoluciones.
+
 Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. Reúne Leticia, Pucará, Alcaparrosa, Quisquichaca (Arahuay), Huerta Vieja, Cocayalta, Caracol, Cañón, Río Seco–Caballero, Viscas, los tramos I, II y III del río Chillón en Huaros y la confluencia de Potura con el Chillón en Obrajillo. Cada escenario conserva los datos de su estudio y su periodo de retorno cuando está identificado.
 
 ## Funciones
@@ -40,6 +44,6 @@ En Settings > Pages, elegir Deploy from a branch, rama `main`, carpeta `/ (root)
 
 ## Actualizar estudios
 
-En el proyecto de preparación local, registrar el estudio en `catalogo.json`, conservar las capas vectoriales e hidrogramas en `dist/` y los resultados numéricos en `insumos/<id>/`. Ejecutar `Preparar_GitHub.cmd`, validar la exportación y ejecutar `Publicar_GitHub.cmd`. El preparador reutiliza las capas cuya huella de origen no cambió y vuelve a generar las modificadas.
+En el proyecto de preparación local, registrar el estudio en `catalogo.json`, conservar las capas vectoriales e hidrogramas en `dist/` y los resultados numéricos en `insumos/<id>/`. Para una ficha del inventario ya publicada, añadir sus escenarios al mismo identificador estable y mantener sus referencias cartográficas; las fichas sin resultados conservan `escenarios: []`. Los GeoJSON compartidos se separan por `FM_ID`, sin descargar una copia por ficha. Ejecutar `Preparar_GitHub.cmd`, validar la exportación y ejecutar `Publicar_GitHub.cmd`. El preparador reutiliza las capas cuya huella de origen no cambió y vuelve a generar las modificadas.
 
 Las referencias a resoluciones e informes corresponden a cada tramo. Los resultados hidráulicos no reemplazan las delimitaciones aprobadas ni sus documentos de respaldo.

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cuencas, delimitaciones y resultados hidráulicos de fajas marginales. AAA Cañete - Fortaleza.">
   <title>Visor de Delimitación de Fajas Marginales</title>
-  <link rel="stylesheet" href="visor.css?v=dab7a3cea950">
+  <link rel="stylesheet" href="visor.css?v=e4be933da679">
   <script src="vendor/proj4.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/shp.js"></script>
   <script src="vendor/togeojson.js"></script>
   <script type="module">
-    import('./visor.js?v=dab7a3cea950').catch(error => {
+    import('./visor.js?v=e4be933da679').catch(error => {
       console.error(error);
       document.getElementById('raster-status').textContent = 'El visor no pudo iniciar. Pulsa Actualizar capas para reintentar.';
       document.getElementById('reload').onclick = () => location.reload();
@@ -21,14 +21,29 @@
 <body>
   <aside>
     <header>
-      <div class="brand"><span class="brand-mark" aria-hidden="true">≈</span> Visor hidráulico</div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">≈</span> Inventario de fajas marginales</div>
       <h1>Visor de Delimitación de Fajas Marginales</h1>
       <p>AAA Cañete - Fortaleza</p>
     </header>
     <div class="panel">
+      <details id="catalog-filters" class="catalog-filters">
+      <summary>Buscar por cuenca o resolución</summary>
+      <label for="basin-filter">Cuenca</label>
+      <select id="basin-filter"><option value="">Todas las cuencas</option></select>
+      <label for="study-search">Buscar delimitación</label>
+      <input id="study-search" type="search" placeholder="Nombre, resolución o distrito" autocomplete="off">
+      <label for="model-filter">Información disponible</label>
+      <select id="model-filter">
+        <option value="">Todas las delimitaciones</option>
+        <option value="model">Con resultados hidráulicos</option>
+        <option value="inventory">Sin resultados hidráulicos incorporados</option>
+      </select>
+      </details>
       <label for="study">Centrar mapa en</label>
       <select id="study"></select>
+      <p id="filter-count" class="note"></p>
       <p id="location" class="location"></p>
+      <p id="model-status" class="availability-badge"></p>
       <p id="catalog-status" class="note" role="status" hidden></p>
       <label for="scenario">Escenario</label>
       <select id="scenario"></select>
@@ -71,6 +86,7 @@
         <button id="fit-basin" class="plain" type="button" hidden>Ver cuenca completa</button>
         <label><span><i class="line-mark"></i>Linderos de faja marginal</span><input type="checkbox" id="lines" checked></label>
         <label><span><i class="point-mark"></i>Hitos georreferenciados</span><input type="checkbox" id="points" checked></label>
+        <p id="point-display-note" class="note"></p>
         <label><span>Imagen satelital</span><input type="checkbox" id="satellite" checked></label>
       </fieldset>
       <fieldset id="vector-import">
@@ -90,7 +106,7 @@
       </section>
     </div>
   </aside>
-  <main id="map" aria-label="Mapa de tramos modelados" tabindex="0">
+  <main id="map" aria-label="Mapa de delimitaciones de fajas marginales" tabindex="0">
     <div id="map-layers">
       <div id="tiles" aria-hidden="true"></div>
       <div id="hydraulic" aria-hidden="true"></div>

@@ -86,6 +86,13 @@ a{color:var(--ana-blue);text-underline-offset:3px}
 #vectors .import-point{fill:currentColor;stroke:#18354d;stroke-width:1.4}
 #vectors .lindero-outline{stroke:var(--map-outline)}
 #vectors .lindero{stroke:var(--map-line)}
+#vectors .lindero{pointer-events:stroke;cursor:pointer}
+#vectors .hito-cluster{fill:#28793c;stroke:#fff;stroke-width:1.5;cursor:pointer;pointer-events:auto}
+#vectors .cluster-label{fill:#fff;font:700 10px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.availability-badge{padding:7px 9px;background:#e8f0fb;border-radius:6px;color:var(--ink);font-size:11px;line-height:1.4}
+.catalog-filters{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.catalog-filters summary{cursor:pointer;color:var(--ana-blue);font-size:12px;font-weight:700;margin-bottom:10px}
+#study-search{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);font:inherit;margin-bottom:12px}
 #vectors .hito{fill:var(--map-point);stroke:var(--map-outline);stroke-linejoin:round;pointer-events:auto;cursor:pointer}
 #vectors .hito:hover,#vectors .hito:focus-visible{stroke:#fff;stroke-width:2;outline:none}
 #vectors .hito-label{

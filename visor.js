@@ -1,5 +1,6 @@
-import * as web from './web-backend.js?v=82826193b313';
+import * as web from './web-backend.js?v=1447cbbcab8c';
 import {hydrographContent} from './hidrograma.js?v=7';
+import {hasHydraulics, filterCatalog, indexFeatures, clusterMarkers} from './catalogo.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const map = $('map');
@@ -27,6 +28,7 @@ let samplePoint, hydroPath, hydroRevision = 0;
 let timeline = [], frameIndex = 0, playback = null, scrubTimer, maximumVariable;
 const tileCache = new Map();
 const studyScenarios = new Map();
+const vectorFiles = new Map();
 const importedLayers = [];
 const importColors = ['#ff91e8', '#ffad67', '#c5abff', '#a5edff'];
 let nextImportColor = 0;
@@ -35,7 +37,7 @@ async function json(path, params) {
   if (path.startsWith('/api/')) return web.json(path, params);
   const response = await fetch(params ? `${path}?${new URLSearchParams(params)}` : path, {
     cache: 'no-store',
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(30000),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Error al cargar los datos.');
@@ -56,10 +58,10 @@ function graphic(tag, attrs, parent = svg) {
   return node;
 }
 
-function params(target, plan = scenarioFor(target)) { return {study: target.study.id, scenario: plan.id}; }
+function params(target, plan = scenarioFor(target)) { return {study: target.study.id, scenario: plan?.id || ''}; }
 function scenarioFor(target) {
   if (!target) return;
-  const plans = target.study.escenarios;
+  const plans = target.study.escenarios || [];
   return plans.find(entry => entry.id === studyScenarios.get(target.study.id)) ?? plans[0];
 }
 
@@ -187,8 +189,10 @@ function drawTiles({width, height, left, top}, anchor = {left, top}) {
 }
 
 function drawHitoLabels(markers, width, height) {
+  if (zoom < 14) return;
   const group = graphic('g', {'aria-hidden': 'true'});
-  const labels = markers.map(({x, y, hito}) => {
+  const ordered = [...markers].sort((a, b) => Number(b.study.id === focus?.study.id) - Number(a.study.id === focus?.study.id));
+  const labels = ordered.slice(0, 300).map(({x, y, hito}) => {
     const node = graphic('text', {class: 'hito-label', visibility: 'hidden'}, group);
     node.textContent = hito.properties.COD_HITO;
     return {x, y, node};
@@ -254,8 +258,10 @@ function drawImportedGeometry(geometry, screen, group) {
 function drawVectors({size, left, top, width, height}) {
   svg.replaceChildren();
   const screen = (coord) => project(coord).map((value, i) => value * size - (i ? top : left));
+  const viewBounds = [left / size, top / size, (left + width) / size, (top + height) / size];
+  const visibleStudies = studies.filter(layer => intersects(layer.bounds, viewBounds));
   if (subbasinToggle?.checked) {
-    for (const layer of studies) {
+    for (const layer of visibleStudies) {
       const {study, labelPosition, tramo, basinBoundary, subbasins} = layer;
       for (const {geometry} of basinBoundary.length ? basinBoundary : subbasins) {
         const d = polygonPath(geometry, screen);
@@ -269,7 +275,7 @@ function drawVectors({size, left, top, width, height}) {
       }
       const unitLabels = [];
       for (const {properties} of subbasins) {
-        if (!properties?.nombre || !properties.etiqueta) continue;
+        if (zoom < 12 || !properties?.nombre || !properties.etiqueta) continue;
         const [x, y] = screen(properties.etiqueta);
         if (x >= 0 && x <= width && y >= 0 && y <= height) {
           const label = graphic('text', {x, y, class: 'unit-label', 'text-anchor': 'middle'});
@@ -277,7 +283,7 @@ function drawVectors({size, left, top, width, height}) {
           unitLabels.push(label);
         }
       }
-      if (labelPosition) {
+      if (labelPosition && zoom >= 11) {
         let [x, y] = screen(labelPosition);
         if (tramo && (x < 55 || x > width - 55 || y < 35 || y > height - 35)) {
           [x, y] = screen(unproject([(tramo[0] + tramo[2]) / 2, (tramo[1] + tramo[3]) / 2]));
@@ -311,31 +317,47 @@ function drawVectors({size, left, top, width, height}) {
     }
   }
   if ($('lines').checked) {
-    for (const {study, lines} of studies) for (const {geometry} of lines) {
+    for (const {study, lines} of visibleStudies) for (const {geometry} of lines) {
       const paths = geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates;
       for (const path of paths) {
         const points = path.map((coord) => screen(coord).join(',')).join(' ');
         graphic('polyline', {points, fill: 'none', class: 'lindero-outline', 'stroke-width': 3.4, 'stroke-linejoin': 'round'});
-        graphic('polyline', {points, fill: 'none', class: 'lindero', 'data-study': study.id, 'stroke-width': 2, 'stroke-linejoin': 'round'});
+        const line = graphic('polyline', {points, fill: 'none', class: 'lindero', 'data-study': study.id, 'stroke-width': 2, 'stroke-linejoin': 'round',
+          role: 'button', tabindex: 0, 'aria-label': `Ver delimitación · ${study.nombre}`});
+        line.onkeydown = event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); loadStudy(study.id, false); showFaja(study); }
+        };
       }
     }
   }
   if ($('points').checked) {
-    const markers = studies.flatMap(({study, hits}) => hits.map(hito => {
+    const markers = visibleStudies.flatMap(({study, hits}) => hits.map(hito => {
       const [x, y] = screen(hito.geometry.coordinates);
       return {hito, study, x, y};
     })).filter(({x, y}) => x >= -5 && x <= width + 5 && y >= -5 && y <= height + 5);
-    for (const {hito, study, x, y} of markers) {
+    const grouped = zoom < 14 || markers.length > 1800;
+    $('point-display-note').textContent = grouped ? 'Los círculos agrupan hitos cercanos. Haz clic para acercarte y ver sus etiquetas.' : '';
+    if (grouped) for (const group of clusterMarkers(markers)) {
+      const circle = graphic('circle', {cx: group.x, cy: group.y, r: Math.min(15, 6 + Math.log2(group.markers.length + 1)), class: 'hito-cluster',
+        role: 'button', tabindex: 0, 'data-count': group.markers.length, 'aria-label': `Acercar a ${group.markers.length} hitos`});
+      const activate = () => fitFeatures(group.markers.map(marker => marker.hito));
+      circle.onclick = event => { event.stopPropagation(); activate(); };
+      circle.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); } };
+      graphic('text', {x: group.x, y: group.y, class: 'cluster-label'}, svg).textContent = group.markers.length;
+    }
+    for (const {hito, study, x, y} of grouped ? [] : markers) {
       const {COD_HITO, MARGEN} = hito.properties;
       const points = `${x},${y - 5} ${x + 4.6},${y + 3.6} ${x - 4.6},${y + 3.6}`;
-      const point = graphic('polygon', {points, class: 'hito', 'stroke-width': 1, tabindex: 0, role: 'button', 'aria-label': `Hito ${COD_HITO}, margen ${MARGEN.toLowerCase()}`});
+      const point = graphic('polygon', {points, class: 'hito', 'stroke-width': 1, tabindex: 0, role: 'button', 'aria-label': `Hito ${COD_HITO}, margen ${String(MARGEN || 'no registrada').toLowerCase()}`});
       graphic('title', {}, point).textContent = COD_HITO;
       point.onclick = (event) => { event.stopPropagation(); showHito(hito, study); };
       point.onkeydown = (event) => {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showHito(hito, study); }
       };
     }
-    drawHitoLabels(markers, width, height);
+    if (!grouped) drawHitoLabels(markers, width, height);
+  } else {
+    $('point-display-note').textContent = '';
   }
 }
 
@@ -516,7 +538,7 @@ async function refresh() {
   const revision = ++selection;
   closePopup();
   $('raster-status').textContent = 'Comprobando archivos del escenario…';
-  const targets = studies;
+  const targets = studies.filter(layer => hasHydraulics(layer.study));
   try {
     const [results, clock] = await Promise.all([
       Promise.allSettled(targets.map(layer => json('/api/capas', params(layer)))),
@@ -545,6 +567,7 @@ async function refresh() {
       Object.keys(variables).some(key => !result.value[key]?.ready));
     $('raster-status').textContent = ready.length ? (partial ? 'Algunos tramos no tienen ambas capas hidráulicas.' :
       'Haz clic sobre el ráster para consultar tirante y velocidad.') : 'No hay capas hidráulicas disponibles.';
+    if (focus && !hasHydraulics(focus.study)) $('raster-status').textContent = 'Esta delimitación aún no tiene resultados hidráulicos incorporados.';
     if (timeMode) {
       showFrame(frameIndex);
       return;
@@ -605,18 +628,26 @@ function popup(...nodes) {
 }
 
 async function showSidebarHydrograph() {
-  const target = focus || studies[0];
+  const target = focus || studies.find(layer => hasHydraulics(layer.study)) || studies[0];
   const content = $('hydro-content');
   if (!target) return;
   const plan = scenarioFor(target);
+  const withHydro = studies.filter(layer => layer.study.escenarios?.some(entry => entry.hidrograma));
+  $('hydro-study').replaceChildren(...withHydro.map(({study}) => new Option(study.nombre, study.id)));
+  if (!plan?.hidrograma) {
+    const pending = new Option(`${target.study.nombre} · Sin hidrograma`, target.study.id);
+    pending.disabled = true;
+    $('hydro-study').prepend(pending);
+  }
   $('hydro-study').value = target.study.id;
-  $('hydro-context').textContent = `${plan.nombre} · Caudal en m³/s`;
-  const path = plan.hidrograma || '';
+  $('hydro-study').disabled = !withHydro.length;
+  $('hydro-context').textContent = plan ? `${plan.nombre} · Caudal en m³/s` : 'Delimitación del inventario';
+  const path = plan?.hidrograma || '';
   if (path === hydroPath) return;
   hydroPath = path;
   const revision = ++hydroRevision;
   if (!plan?.hidrograma) {
-    content.replaceChildren(field('p', 'No hay hidrograma para este escenario.', 'note'));
+    content.replaceChildren(field('p', 'Aún no se han incorporado hidrogramas, tirantes ni velocidades para esta delimitación.', 'note'));
     content.setAttribute('aria-busy', 'false');
     return;
   }
@@ -637,10 +668,20 @@ async function showSidebarHydrograph() {
 }
 
 function showHito(hito, study) {
+  if (focus?.study.id !== study.id) loadStudy(study.id, false);
   closePopup();
   const {COD_HITO, MARGEN, X_WGS84, Y_WGS84, NRO_RESOL} = hito.properties;
-  popup(field('strong', `Hito ${COD_HITO} · ${study.nombre}`), field('p', `Margen ${MARGEN.toLowerCase()}`),
-    field('p', `UTM 18S · E ${number.format(X_WGS84)} m · N ${number.format(Y_WGS84)} m`), field('p', NRO_RESOL, 'note'));
+  const location = Number.isFinite(X_WGS84) && Number.isFinite(Y_WGS84)
+    ? `UTM 18S · E ${number.format(X_WGS84)} m · N ${number.format(Y_WGS84)} m`
+    : `Longitud ${coordinates.format(hito.geometry.coordinates[0])}° · Latitud ${coordinates.format(hito.geometry.coordinates[1])}°`;
+  popup(field('strong', `Hito ${COD_HITO} · ${study.nombre}`), field('p', `Margen ${String(MARGEN || 'No registrada').toLowerCase()}`),
+    field('p', location), field('p', NRO_RESOL || study.resolucion, 'note'));
+}
+
+function showFaja(study) {
+  popup(field('strong', study.nombre), field('p', study.resolucion || '', 'note'),
+    field('p', hasHydraulics(study) ? 'Selecciona una zona del ráster para consultar sus valores.' : 'Delimitación del inventario. Resultados hidráulicos pendientes de incorporación.'),
+    field('p', study.nota_cartografia || '', 'note'));
 }
 
 function inspect(event, basinStudy, unit) {
@@ -648,6 +689,11 @@ function inspect(event, basinStudy, unit) {
   const {left, top, size} = viewport();
   const [lon, lat] = unproject([(left + event.clientX - rect.left) / size, (top + event.clientY - rect.top) / size]);
   const target = studies.find(layer => layer.study.id === basinStudy);
+  if (target && !hasHydraulics(target.study)) {
+    loadStudy(target.study.id, false);
+    showFaja(target.study);
+    return;
+  }
   inspectPoint(lon, lat, target, unit);
 }
 
@@ -705,12 +751,14 @@ async function inspectPoint(lon, lat, target, unit) {
     results.find(row => Object.values(row.response || {}).some(item => Number.isFinite(item.value)));
   const chosen = best?.layer || target || (frame ? focus : undefined);
   if (!chosen) {
-    const message = results.length && results.every(row => row.failed) ? 'No se pudo consultar este punto.' : 'Sin dato hidráulico en este punto.';
+    const message = results.length && results.every(row => row.failed) ? 'No se pudo consultar este punto.' :
+      focus && !hasHydraulics(focus.study) ? 'Esta delimitación aún no tiene resultados hidráulicos incorporados.' : 'Sin dato hidráulico en este punto.';
     popup(heading, field('p', message), coord);
     return;
   }
   if (focus !== chosen && !frame) loadStudy(chosen.study.id, false, true);
   const plan = scenarioFor(chosen);
+  if (!plan) { showFaja(chosen.study); return; }
   const current = results.find(row => row.layer === chosen) || {plan, response: availability.get(chosen.study.id)};
   const rows = frame ? [current] : await Promise.all(chosen.study.escenarios.map(entry => entry === plan ? current : reading(chosen, entry)));
   if (revision !== query) return;
@@ -724,17 +772,22 @@ function showScenarioDetails() {
   const plan = scenarioFor(focus);
   showSidebarHydrograph();
   if (focus) {
+    if (!plan) {
+      scenarios.replaceChildren(new Option('Sin resultados incorporados', ''));
+      scenarios.disabled = true;
+      $('details').textContent = 'La delimitación está disponible. Los escenarios y resultados hidráulicos se incorporarán cuando estén disponibles.';
+      return;
+    }
     scenarios.replaceChildren(...focus.study.escenarios.map(entry => new Option(entry.nombre, entry.id)));
     scenarios.value = plan.id;
     scenarios.disabled = scenarios.options.length === 1;
     $('details').textContent = plan.detalle || '';
     return;
   }
-  const names = [...new Set(studies.map(layer => scenarioFor(layer).nombre))];
-  scenarios.replaceChildren(new Option(names.length > 1 ? 'Según cada estudio' : names[0]));
+  const names = [...new Set(studies.map(layer => scenarioFor(layer)?.nombre).filter(Boolean))];
+  scenarios.replaceChildren(new Option('Según la delimitación seleccionada'));
   scenarios.disabled = true;
-  $('details').textContent = names.length > 1 ? `${names.join(' · ')}. Selecciona un tramo para ver su escenario.` :
-    `Escenario disponible en ${studies.length} tramos.`;
+  $('details').textContent = `${studies.length} delimitaciones · ${studies.filter(layer => hasHydraulics(layer.study)).length} con resultados hidráulicos incorporados.`;
 }
 
 function resetDisplayMode() {
@@ -758,36 +811,91 @@ function loadScenario(id) {
   refresh();
 }
 
+async function vectorFeatures(path, group) {
+  if (!path) return [];
+  if (!vectorFiles.has(path)) {
+    vectorFiles.set(path, json(path).then(data => ({data, index: indexFeatures(data)})).catch(error => {
+      vectorFiles.delete(path);
+      throw error;
+    }));
+  }
+  const {data, index} = await vectorFiles.get(path);
+  return group ? index.get(group) || [] : data.features || [];
+}
+
 async function loadVectors(study) {
-  const [lineData, pointData, basinData, boundaryData] = await Promise.all([
-    ...[study.linderos, study.hitos, study.subcuencas, study.limite_cuenca].map(path => path ? json(path) : null),
+  const [lines, hits, subbasins, basinBoundary] = await Promise.all([
+    vectorFeatures(study.linderos, study.grupo_cartografia), vectorFeatures(study.hitos, study.grupo_cartografia),
+    vectorFeatures(study.subcuencas), vectorFeatures(study.limite_cuenca),
   ]);
-  const lines = lineData?.features || [], hits = pointData?.features || [];
-  const subbasins = basinData?.features || [], basinBoundary = boundaryData?.features || [];
   const basinFeatures = basinBoundary.length ? basinBoundary : subbasins;
-  const tramoFeatures = lines.length ? lines : hits;
+  const tramoFeatures = [...lines, ...hits];
   const bounds = boundsOf([...tramoFeatures, ...basinFeatures]);
   return {study, lines, hits, subbasins, basinBoundary, basin: boundsOf(basinFeatures),
     labelPosition: basinLabelPosition(basinFeatures), tramo: boundsOf(tramoFeatures) || bounds, bounds};
 }
 
+function filteredStudies() {
+  const matches = new Set(filterCatalog(studies.map(layer => layer.study), {
+    basin: $('basin-filter').value, query: $('study-search').value, mode: $('model-filter').value,
+  }).map(study => study.id));
+  return studies.filter(layer => matches.has(layer.study.id));
+}
+
+function resetCatalogFilters() {
+  $('basin-filter').value = '';
+  $('study-search').value = '';
+  $('model-filter').value = '';
+}
+
+function updateStudySelector() {
+  const filtered = filteredStudies();
+  const groups = new Map();
+  for (const {study} of filtered) {
+    const basin = study.cuenca || 'No registrada';
+    if (!groups.has(basin)) groups.set(basin, []);
+    groups.get(basin).push(study);
+  }
+  const options = [...groups].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([basin, entries]) => {
+    const group = document.createElement('optgroup');
+    group.label = basin;
+    group.append(...entries.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(study => new Option(study.nombre, study.id)));
+    return group;
+  });
+  selector.replaceChildren(new Option('Todas las delimitaciones', ''), ...options);
+  selector.value = focus?.study.id || '';
+  $('filter-count').textContent = `${filtered.length} de ${studies.length} delimitaciones en la lista.`;
+}
+
+function applyCatalogFilters(recenter = false) {
+  const filtered = filteredStudies();
+  if (focus && !filtered.includes(focus)) loadStudy('', false);
+  else updateStudySelector();
+  if (recenter && filtered.length) fitBounds(filtered.map(layer => layer.tramo || layer.bounds));
+}
+
 function loadStudy(id, recenter = true, preservePoint = false) {
   const oldFocus = focus;
   focus = studies.find(layer => layer.study.id === id);
-  selector.value = id;
+  if (focus && !filteredStudies().includes(focus)) resetCatalogFilters();
+  updateStudySelector();
   const study = focus?.study;
   const basins = [...new Set(studies.map(layer => layer.study.cuenca))];
   if (!preservePoint) closePopup();
   $('fit-basin').hidden = !focus?.basin;
-  $('location').textContent = study?.ubicacion || `${studies.length} tramos en el mapa. Elige uno para acercarte.`;
-  $('map-study').textContent = study?.nombre || 'Todos los tramos';
-  $('basin-prefix').textContent = !study && basins.length > 1 ? 'CUENCAS' : 'CUENCA';
-  $('basin').textContent = study?.nombre_cuenca || study?.cuenca || basins.join(', ');
+  $('location').textContent = study?.ubicacion || `${studies.length} delimitaciones en el mapa. Busca o selecciona una para acercarte.`;
+  $('map-study').textContent = study?.nombre || 'Todas las delimitaciones';
+  $('basin-prefix').textContent = study ? 'CUENCA' : 'ÁMBITO';
+  $('basin').textContent = study?.nombre_cuenca || study?.cuenca || 'AAA Cañete - Fortaleza';
+  $('model-status').textContent = study ? hasHydraulics(study) ? 'Con resultados hidráulicos incorporados' : 'Delimitación sin resultados hidráulicos incorporados' :
+    `${studies.filter(layer => hasHydraulics(layer.study)).length} delimitaciones con resultados hidráulicos incorporados`;
+  if (study && !hasHydraulics(study)) $('raster-status').textContent = 'Esta delimitación aún no tiene resultados hidráulicos incorporados.';
+  else if ([...availability.values()].some(layers => Object.values(layers).some(raster => raster.ready))) $('raster-status').textContent = 'Haz clic sobre el ráster para consultar tirante y velocidad.';
   $('source').hidden = !study;
-  $('summary').textContent = study ? `${study.longitud} de tramo · ${focus.hits.length} hitos` : '';
+  $('summary').textContent = study ? `${study.longitud ? study.longitud + ' de tramo · ' : focus.lines.length + ' linderos · '}${focus.hits.length} hitos` : '';
   const resolution = $('resolution');
   resolution.hidden = !study?.resolucion;
-  resolution.textContent = study?.resolucion ? `R.D. ${study.resolucion}${study.enlace ? ' ↗' : ''}` : '';
+  resolution.textContent = study?.resolucion ? `${study.tipo_resolucion || 'R.D.'} ${study.resolucion}${study.enlace ? ' ↗' : ''}` : '';
   if (study?.enlace) resolution.href = study.enlace;
   else resolution.removeAttribute('href');
   const report = $('report');
@@ -877,6 +985,9 @@ function failure(error) {
   $('raster-status').textContent = 'No se pudo cargar el estudio. Pulsa Actualizar capas para reintentar.';
 }
 selector.onchange = () => loadStudy(selector.value);
+$('basin-filter').onchange = () => applyCatalogFilters(true);
+$('study-search').oninput = () => applyCatalogFilters();
+$('model-filter').onchange = () => applyCatalogFilters();
 $('hydro-study').onchange = event => loadStudy(event.target.value, false);
 scenarios.onchange = () => loadScenario(scenarios.value);
 if (displayMode) {
@@ -910,7 +1021,7 @@ $('vector-file')?.addEventListener('change', event => {
 });
 $('plus').onclick = () => changeZoom(1);
 $('minus').onclick = () => changeZoom(-1);
-$('home').onclick = () => loadStudy('');
+$('home').onclick = () => { resetCatalogFilters(); loadStudy(''); };
 $('dismiss').onclick = closePopup;
 map.addEventListener('wheel', (event) => {
   if (event.target.closest('.popup')) return;
@@ -919,9 +1030,9 @@ map.addEventListener('wheel', (event) => {
   changeZoom(event.deltaY < 0 ? 1 : -1, [event.clientX - rect.left, event.clientY - rect.top]);
 }, {passive: false});
 map.addEventListener('pointerdown', (event) => {
-  if (!studies.length || drag || !event.isPrimary || event.button !== 0 || event.target.closest('button, .popup, .hito')) return;
+  if (!studies.length || drag || !event.isPrimary || event.button !== 0 || event.target.closest('button, .popup, .hito, .hito-cluster')) return;
   const view = viewport();
-  const context = event.target.closest('.basin-edge, .named-unit, .basin-label')?.dataset;
+  const context = event.target.closest('.basin-edge, .named-unit, .basin-label, .lindero')?.dataset;
   drag = {id: event.pointerId, x: event.clientX, y: event.clientY, center, view, tilesView: view, dx: 0, dy: 0,
     basinStudy: context?.study, unit: context?.unit};
   map.setPointerCapture(event.pointerId);
@@ -975,18 +1086,18 @@ new ResizeObserver(() => draw()).observe(map);
 
 async function loadCatalog() {
   $('raster-status').textContent = 'Cargando estudios…';
-  const catalog = (await json('/api/catalogo')).filter(entry => entry.escenarios.length > 0);
+  vectorFiles.clear();
+  const catalog = (await json('/api/catalogo')).filter(entry => entry.linderos || entry.hitos || entry.subcuencas || entry.limite_cuenca);
   const results = await Promise.allSettled(catalog.map(loadVectors));
   studies = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
   for (const result of results) if (result.status === 'rejected') console.error(result.reason);
-  if (!studies.length) throw new Error('No se encontró cartografía de tramos modelados.');
+  if (!studies.length) throw new Error('No se encontró cartografía de delimitaciones.');
   const missing = catalog.length - studies.length;
   $('catalog-status').textContent = missing ? `No se pudo cargar la cartografía de ${missing} ${missing === 1 ? 'tramo' : 'tramos'}.` : '';
   $('catalog-status').hidden = !missing;
   $('basin-layer').hidden = !studies.some(layer => layer.basin);
-  selector.replaceChildren(new Option('Todos los tramos', ''), ...studies.map(({study}) => new Option(`${study.nombre} · ${study.cuenca}`, study.id)));
-  $('hydro-study').replaceChildren(...studies.map(({study}) => new Option(study.nombre, study.id)));
-  $('hydro-study').disabled = studies.length < 2;
+  const basins = [...new Set(studies.map(layer => layer.study.cuenca))].sort((a, b) => a.localeCompare(b, 'es'));
+  $('basin-filter').replaceChildren(new Option('Todas las cuencas', ''), ...basins.map(basin => new Option(basin, basin)));
   availability.clear();
   loadStudy('');
   await refresh();
