@@ -15,6 +15,7 @@ Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. R
 - Hidrogramas de entrada/salida, Cv y factor de bulking cuando están disponibles en el estudio.
 - Linderos amarillos, hitos triangulares verdes y etiquetas; contornos y subunidades de cuenca.
 - Importación temporal de SHP en ZIP, KML y KMZ dentro del navegador. El ZIP requiere .shp, .shx, .dbf y .prj. Las capas importadas se pierden al recargar.
+- Imágenes multitemporales de Esri Wayback: selección por publicación y línea de tiempo, filtro de cambios en la tesela del centro a la escala visible, fecha de captura y proveedor cuando están informados, y comparación con la imagen actual mediante una división vertical. Los hitos, linderos y resultados hidráulicos conservan su posición durante la comparación.
 
 ## Datos y consulta
 
@@ -22,7 +23,9 @@ Visor web de cuencas, delimitaciones de faja marginal y máximos hidráulicos. R
 
 La resolución y el sistema de coordenadas originales se guardan en los metadatos de cada capa. Las coordenadas del clic se transforman con Proj4 y se consulta la celda mediante el mismo criterio que el visor local. Se conservan ceros válidos y se diferencian de las celdas sin dato. Los TIFF, VRT, HDF y DSS de origen se mantienen en el proyecto de preparación y no son necesarios para ejecutar esta web.
 
-La imagen satelital procede de Esri World Imagery y conserva su atribución. Las bibliotecas se incluyen en `vendor/` con sus versiones y licencias. La visualización por tiempos permanece en pausa.
+La imagen satelital procede de Esri World Imagery y conserva su atribución. Wayback consulta directamente los servicios públicos de Esri con la biblioteca oficial `@esri/wayback-core` 2.0.0 (Apache-2.0); las teselas se solicitan para visualización y no se guardan en el repositorio. La fecha de publicación no equivale a la fecha de captura: los metadatos corresponden al centro del mapa y pueden cambiar con la posición o la escala. Las publicaciones sin cambios en esa tesela pueden mostrar la misma imagen. El filtro conserva la fecha elegida al desplazarse y permite volver al catálogo completo. Ante fallos de conexión se puede reintentar o volver a la imagen actual.
+
+La consulta pública en la aplicación oficial Wayback no requiere una compra; el uso de sus imágenes en aplicaciones propias sigue sujeto a las [condiciones de Esri y de los proveedores](https://www.esri.com/content/dam/arcgisonline/docs/tou_summary.pdf). Esta integración no contrata servicios ni activa facturación y conserva las atribuciones. El acceso público de un endpoint no equivale a una licencia de redistribución. La biblioteca y sus licencias se incluyen en `vendor/`. La visualización del modelamiento por tiempos permanece en pausa.
 
 Río Seco–Caballero usa el plan `TR100_RS` (`MODELO_RIO_SECO.p02`), Cv 35 %, entrada líquida cada 15 minutos y resultados de entrada con sólidos y salida cada minuto. La cartografía oficial de la R.D. 0387-2025-ANA-AAA.CF aporta dos linderos y 95 hitos (47 derechos y 48 izquierdos). La R.D. 0595-2025 precisa el Visto de aquella resolución. Las cinco subcuencas proceden de `Cuenca_Rio_Seco.shp`: se seleccionaron los polígonos con `Descriptio` informado y se conservaron esos nombres para los rótulos. La autointersección de Pampay se reparó en la copia de visualización sin modificar el SHP ni su área. El contorno exterior reúne las cinco subcuencas y el hidrograma sigue correspondiendo al modelo hidráulico del tramo.
 

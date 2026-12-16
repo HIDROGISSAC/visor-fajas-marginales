@@ -73,6 +73,23 @@ a{color:var(--ana-blue);text-underline-offset:3px}
 #hydraulic{transform-origin:top left}
 .hydraulic-raster{position:absolute;inset:0;width:100%;height:100%;user-select:none}
 #tiles img{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none}
+#tiles-current,#tiles-history{position:absolute;inset:0;pointer-events:none}
+.imagery-panel{margin:0 0 17px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.imagery-panel summary{font-size:13px;font-weight:700;color:var(--ana-blue);cursor:pointer;margin-bottom:10px}
+.imagery-panel select{font-size:12px;min-height:37px;margin-bottom:10px;padding-inline:8px}
+.imagery-check{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:550;margin:8px 0}
+.imagery-check input{flex:none;margin:0}
+.imagery-time-controls{display:flex;align-items:center;gap:7px}
+.imagery-time-controls button{border:1px solid var(--control-border);border-radius:5px;background:white;color:var(--ana-blue);font-size:22px;min-width:30px;line-height:1.3}
+.imagery-time-controls button:disabled{opacity:.4}
+.imagery-time-controls input{width:100%;min-width:0;accent-color:var(--ana-blue)}
+#imagery-comparison{background:#edf3fa;padding:9px;border-radius:6px;margin:8px 0}
+#imagery-swipe{width:100%;margin:8px 0;accent-color:var(--ana-blue)}
+#imagery-position{font-size:11px;display:block;text-align:center;color:var(--muted)}
+#imagery-metadata strong,#imagery-metadata span{display:block}
+#imagery-official{font-size:12px}
+#imagery-divider{position:absolute;top:0;bottom:0;width:2px;box-shadow:0 0 0 1px #15314b66;background:#fff;pointer-events:none}
+#imagery-map-label{position:absolute;bottom:33px;left:18px;max-width:calc(100% - 36px);padding:6px 9px;background:#fffffff0;border:1px solid var(--line);border-radius:5px;color:var(--ink);font-size:11px;pointer-events:none}
 #vectors .basin-edge{fill:var(--basin-fill);stroke:var(--basin-line);stroke-width:2.4;stroke-linejoin:round}
 #vectors .basin-edge,#vectors .subbasin.named-unit{pointer-events:visibleFill;cursor:crosshair}
 #vectors .subbasin.named-unit{fill:transparent}

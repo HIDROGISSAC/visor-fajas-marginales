@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cuencas, delimitaciones y resultados hidráulicos de fajas marginales. AAA Cañete - Fortaleza.">
   <title>Visor de Delimitación de Fajas Marginales</title>
-  <link rel="stylesheet" href="visor.css?v=e4be933da679">
+  <link rel="stylesheet" href="visor.css?v=0186df0d578a">
   <script src="vendor/proj4.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/shp.js"></script>
   <script src="vendor/togeojson.js"></script>
   <script type="module">
-    import('./visor.js?v=e4be933da679').catch(error => {
+    import('./visor.js?v=0186df0d578a').catch(error => {
       console.error(error);
       document.getElementById('raster-status').textContent = 'El visor no pudo iniciar. Pulsa Actualizar capas para reintentar.';
       document.getElementById('reload').onclick = () => location.reload();
@@ -38,6 +38,36 @@
         <option value="model">Con resultados hidráulicos</option>
         <option value="inventory">Sin resultados hidráulicos incorporados</option>
       </select>
+      </details>
+      <details id="imagery-panel" class="imagery-panel">
+        <summary>Imágenes multitemporales</summary>
+        <label for="imagery-mode">Imagen de fondo</label>
+        <select id="imagery-mode">
+          <option value="current">Imagen actual de Esri</option>
+          <option value="historical">Histórico · Esri Wayback</option>
+        </select>
+        <div id="imagery-options" hidden>
+          <label for="imagery-date">Fecha de publicación del fondo</label>
+          <select id="imagery-date" disabled><option>Cargando fechas…</option></select>
+          <div class="imagery-time-controls">
+            <button id="imagery-older" type="button" aria-label="Imagen anterior" disabled>‹</button>
+            <input id="imagery-time" aria-label="Línea de tiempo de imágenes" type="range" min="0" max="0" value="0" disabled>
+            <button id="imagery-newer" type="button" aria-label="Imagen siguiente" disabled>›</button>
+          </div>
+          <label class="imagery-check"><input id="imagery-local" type="checkbox" checked>Solo versiones con cambios en el centro</label>
+          <button id="imagery-refresh" type="button" class="plain">Actualizar fechas</button>
+          <p id="imagery-status" class="note" role="status"></p>
+          <p id="imagery-tile-warning" class="note" role="status" hidden></p>
+          <label class="imagery-check"><input id="imagery-compare" type="checkbox">Comparar con imagen actual</label>
+          <div id="imagery-comparison" hidden>
+            <label for="imagery-swipe">Histórico / actual</label>
+            <input id="imagery-swipe" type="range" min="0" max="100" value="50">
+            <output id="imagery-position" for="imagery-swipe">50 % histórico</output>
+          </div>
+          <p id="imagery-metadata" class="note"></p>
+          <p class="note">Las fechas del selector indican cuándo se publicó el fondo; la captura puede ser anterior.</p>
+        </div>
+        <a id="imagery-official" target="_blank" rel="noopener">Explorar en Wayback ↗</a>
       </details>
       <label for="study">Centrar mapa en</label>
       <select id="study"></select>
@@ -108,7 +138,7 @@
   </aside>
   <main id="map" aria-label="Mapa de delimitaciones de fajas marginales" tabindex="0">
     <div id="map-layers">
-      <div id="tiles" aria-hidden="true"></div>
+      <div id="tiles" aria-hidden="true"><div id="tiles-current"></div><div id="tiles-history"></div></div>
       <div id="hydraulic" aria-hidden="true"></div>
       <svg id="vectors" aria-label="Cuencas, linderos e hitos de los tramos"></svg>
     </div>
@@ -119,6 +149,8 @@
       <button id="home" aria-label="Ver todos los tramos" title="Ver todos los tramos">⌖</button>
     </div>
     <span id="sample-point" aria-hidden="true" hidden></span>
+    <div id="imagery-divider" aria-hidden="true" hidden></div>
+    <div id="imagery-map-label" hidden></div>
     <section class="popup" id="popup" hidden aria-live="polite">
       <button id="dismiss" aria-label="Cerrar consulta">×</button>
       <div id="popup-body"></div>

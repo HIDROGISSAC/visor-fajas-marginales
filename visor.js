@@ -1,6 +1,7 @@
 import * as web from './web-backend.js?v=1447cbbcab8c';
 import {hydrographContent} from './hidrograma.js?v=7';
 import {hasHydraulics, filterCatalog, indexFeatures, clusterMarkers} from './catalogo.js?v=1';
+import {createImageryControls} from './imagenes.js?v=1b5622d9b00d';
 
 const $ = (id) => document.getElementById(id);
 const map = $('map');
@@ -32,6 +33,15 @@ const vectorFiles = new Map();
 const importedLayers = [];
 const importColors = ['#ff91e8', '#ffad67', '#c5abff', '#a5edff'];
 let nextImportColor = 0;
+const imagery = createImageryControls({getView: () => {
+  const [longitude, latitude] = unproject(center);
+  return {longitude, latitude, zoom};
+}, onChange: ({retry = false} = {}) => {
+  if (retry) for (const [key, image] of tileCache) {
+    if (image.hidden) { image.remove(); tileCache.delete(key); }
+  }
+  draw(false);
+}});
 
 async function json(path, params) {
   if (path.startsWith('/api/')) return web.json(path, params);
@@ -161,10 +171,11 @@ function drawTiles({width, height, left, top}, anchor = {left, top}) {
   const visible = new Set();
   if ($('satellite').checked) {
     const limit = 2 ** zoom;
+    for (const source of imagery.sources()) {
     for (let y = Math.floor(top / tileSize) - 1; y <= Math.floor((top + height) / tileSize) + 1; y++) {
       for (let x = Math.floor(left / tileSize) - 1; x <= Math.floor((left + width) / tileSize) + 1; x++) {
         if (x < 0 || y < 0 || x >= limit || y >= limit) continue;
-        const key = `${zoom}/${y}/${x}`;
+        const key = `${source.key}/${zoom}/${y}/${x}`;
         visible.add(key);
         let image = tileCache.get(key);
         if (!image) {
@@ -172,20 +183,23 @@ function drawTiles({width, height, left, top}, anchor = {left, top}) {
           image.alt = '';
           image.draggable = false;
           image.referrerPolicy = 'no-referrer';
-          image.addEventListener('error', () => { image.hidden = true; });
-          image.src = `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${key}`;
+          image.addEventListener('error', () => { image.hidden = true; if (image.isConnected) imagery.tileError(); });
+          image.src = source.url(zoom, y, x);
+          image.dataset.imagery = source.key;
           tileCache.set(key, image);
-          $('tiles').append(image);
+          $(source.container).append(image);
         }
         const position = `translate(${x * tileSize - anchor.left}px,${y * tileSize - anchor.top}px)`;
         if (image.style.transform !== position) image.style.transform = position;
       }
+    }
     }
   }
   for (const [key, image] of tileCache) {
     if (!visible.has(key)) { image.remove(); tileCache.delete(key); }
   }
   $('credit').hidden = !$('satellite').checked;
+  imagery.syncSwipe(anchor.left - left);
 }
 
 function drawHitoLabels(markers, width, height) {
@@ -443,6 +457,7 @@ function draw(redrawRaster = true, deferRaster = false) {
   const scale = [5, 10, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 25000].findLast(meters => meters / metersPerPixel < 102) || 5;
   $('scale').style.minWidth = `${scale / metersPerPixel}px`;
   $('scale').textContent = scale >= 1000 ? `${scale / 1000} km` : `${scale} m`;
+  imagery.viewChanged();
 }
 
 function changeZoom(delta, anchor) {
@@ -1051,6 +1066,7 @@ map.addEventListener('pointermove', (event) => {
     drag.frame = null;
     const {dx, dy, view, tilesView} = drag;
     mapLayers.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+    imagery.syncSwipe(dx);
     const next = {...view, left: view.left - dx, top: view.top - dy};
     if (Math.abs(next.left - tilesView.left) > tileSize * 0.7 || Math.abs(next.top - tilesView.top) > tileSize * 0.7) {
       drawTiles(next, view);
