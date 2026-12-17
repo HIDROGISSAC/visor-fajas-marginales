@@ -48,6 +48,10 @@ Los cuatro linderos y 352 hitos de este estudio coinciden con los cuadros anexos
 
 ## Publicación
 
+El panel **Capas de referencia** incorpora la AAA Cañete–Fortaleza, sus cinco ALA, unidades hidrográficas, departamentos, provincias y distritos a partir de los archivos `AAA.zip`, `ALA.zip`, `Cuencas.zip` y `Politico.zip` proporcionados. La selección usa intersecciones con superficie positiva y los polígonos se recortan al ámbito `CODE_AAA=3`; las ALA se seleccionan además por `COD_AAA=03`. Pueden quedar pequeños solapes entre bordes de distintas fuentes, identificados en los atributos `solape_marginal` y `fraccion_visible`; la selección espacial no redefine adscripciones administrativas.
+
+Cada capa tiene un control independiente y nombres según escala. Solo el contorno AAA está activo al inicio; las demás se descargan al activarlas. Los bordes dibujados proceden de los límites originales y no de las aristas artificiales del recorte. Se utilizan dos niveles de generalización visual (15 y 150 m) para mover el mapa con fluidez. Los polígonos recortados y los atributos de identificación se conservan en los GeoJSON; los ZIP originales no se modifican. Para regenerarlos, ejecutar `publicacion/preparar_referencias.py` con el Python de QGIS antes de preparar la publicación.
+
 En Settings > Pages, elegir Deploy from a branch, rama `main`, carpeta `/ (root)`. GitHub publica el sitio cuando se actualiza esa rama. El archivo `.nojekyll` mantiene los archivos preparados sin transformaciones. El visor admite la subcarpeta de un sitio de proyecto (`usuario.github.io/repositorio/`) y no requiere un servidor Python en producción.
 
 ## Actualizar estudios

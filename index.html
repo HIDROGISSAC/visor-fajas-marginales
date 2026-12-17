@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cuencas, delimitaciones y resultados hidráulicos de fajas marginales. AAA Cañete - Fortaleza.">
   <title>Visor de Delimitación de Fajas Marginales</title>
-  <link rel="stylesheet" href="visor.css?v=a9d4220e1edf">
+  <link rel="stylesheet" href="visor.css?v=6fd0c3128918">
   <script src="vendor/proj4.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/shp.js"></script>
   <script src="vendor/togeojson.js"></script>
   <script type="module">
-    import('./visor.js?v=a9d4220e1edf').catch(error => {
+    import('./visor.js?v=6fd0c3128918').catch(error => {
       console.error(error);
       document.getElementById('raster-status').textContent = 'El visor no pudo iniciar. Pulsa Actualizar capas para reintentar.';
       document.getElementById('reload').onclick = () => location.reload();
@@ -119,6 +119,14 @@
         <p id="point-display-note" class="note"></p>
         <label><span>Imagen satelital</span><input type="checkbox" id="satellite" checked></label>
       </fieldset>
+      <details id="reference-panel" class="reference-panel">
+        <summary>Capas de referencia</summary>
+        <div id="reference-controls"></div>
+        <label class="reference-row reference-names"><span>Mostrar nombres</span><input type="checkbox" id="reference-names" checked disabled></label>
+        <button id="reference-fit" class="plain" type="button" disabled>Ver ámbito de la AAA</button>
+        <p id="reference-status" class="note" role="status">Cargando capas de referencia…</p>
+        <button id="reference-retry" class="plain" type="button" hidden>Reintentar referencias</button>
+      </details>
       <fieldset id="vector-import">
         <legend>Capas importadas</legend>
         <input id="vector-file" type="file" accept=".zip,.kml,.kmz" hidden>
@@ -141,6 +149,7 @@
     <div id="map-layers">
       <div id="tiles" aria-hidden="true"><div id="tiles-current"></div><div id="tiles-history"></div></div>
       <div id="hydraulic" aria-hidden="true"></div>
+      <svg id="reference-vectors" aria-hidden="true"></svg>
       <svg id="vectors" aria-label="Cuencas, linderos e hitos de los tramos"></svg>
     </div>
     <div class="map-title" aria-live="polite"><span><b id="basin-prefix"></b> <b id="basin"></b></span><strong id="map-study"></strong></div>

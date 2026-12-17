@@ -3,6 +3,7 @@ import {hydrographContent} from './hidrograma.js?v=7';
 import {hasHydraulics, filterCatalog, indexFeatures, clusterMarkers} from './catalogo.js?v=1';
 import {createImageryControls} from './imagenes.js?v=1b5622d9b00d';
 import {resolutionEntries, renderResolutionLinks} from './documentos.js?v=7668a53a7515';
+import {createReferenceControls} from './referencias.js?v=ee90f29f461c';
 
 const $ = (id) => document.getElementById(id);
 const map = $('map');
@@ -43,6 +44,12 @@ const imagery = createImageryControls({getView: () => {
     if (image.hidden) { image.remove(); tileCache.delete(key); }
   }
   draw(false);
+}});
+const references = createReferenceControls({onChange: () => draw(false), onFit: ([west, south, east, north]) => {
+  loadStudy('', false);
+  const [xmin, ymax] = project([west, south]);
+  const [xmax, ymin] = project([east, north]);
+  fitBounds([[xmin, ymin, xmax, ymax]]);
 }});
 
 async function json(path, params) {
@@ -447,6 +454,7 @@ function draw(redrawRaster = true, deferRaster = false) {
   if (!studies.length || drag?.moved) return;
   const view = viewport();
   drawTiles(view);
+  references.draw(view, zoom);
   drawVectors(view);
   positionPoint(view);
   alignHydraulic(view);
